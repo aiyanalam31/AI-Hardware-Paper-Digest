@@ -72,20 +72,55 @@ def _render_text(papers: list[dict]) -> str:
     return "\n".join(lines)
 
 
+
 def send_digest(papers: list[dict]) -> None:
     sender = os.environ["GMAIL_ADDRESS"]
     password = os.environ["GMAIL_APP_PASSWORD"]
-    recipient = os.environ.get("RECIPIENT_EMAIL", sender)
+
+    # Parse comma-separated recipient addresses.
+    recipient_env = os.environ.get("RECIPIENT_EMAIL", "")
+
+    recipients = [
+        email.strip()
+        for email in recipient_env.split(",")
+        if email.strip()
+    ]
+
+    # Always include the sender and remove duplicates.
+    recipients = list(dict.fromkeys([sender, *recipients]))
 
     msg = EmailMessage()
-    msg["Subject"] = f"AI Hardware Digest — {datetime.now().strftime('%b %d')}"
+    msg["Subject"] = (
+        f"AI Hardware Digest — "
+        f"{datetime.now().strftime('%b %d')}"
+    )
     msg["From"] = sender
-    msg["To"] = recipient
+    msg["To"] = sender
+
     msg.set_content(_render_text(papers))
-    msg.add_alternative(_render_html(papers), subtype="html")
+    msg.add_alternative(
+        _render_html(papers), subtype="html"
+    )
 
     ctx = ssl.create_default_context()
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx) as server:
+
+    with smtplib.SMTP_SSL(
+        "smtp.gmail.com", 465, context=ctx
+    ) as server:
         server.login(sender, password)
-        server.send_message(msg)
-    print(f"sent digest with {len(papers)} papers to {recipient}")
+
+        refused = server.send_message(
+            msg,
+            from_addr=sender,
+            to_addrs=recipients
+        )
+
+        if refused:
+            raise RuntimeError(
+                f"Delivery refused for {len(refused)} recipient(s)"
+            )
+
+    print(
+        f"Sent digest with {len(papers)} papers "
+        f"to {len(recipients)} recipients"
+    )
