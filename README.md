@@ -97,3 +97,7 @@ No `pip install` needed — uses Python stdlib only.
 ## A note on free tiers
 
 The Gemini free tier terms (as of May 2026) allow Google to use your API inputs to improve their models. For a digest that sends paper abstracts (already public on arXiv), this is fine. If you'd rather keep prompts private, you can switch to paid Gemini, Claude, or run a local model via Ollama — see `digest/rank.py`.
+
+## Discord delivery (optional)
+
+Create a webhook in the desired Discord text channel and store its URL as the `DISCORD_WEBHOOK_URL` Actions secret. The same ranked papers are posted after email delivery, in batches of three embeds. Empty digests are not posted. Never commit the webhook URL. A Discord delivery failure fails the run before seen.json is updated; retrying can resend email or already-posted batches.
