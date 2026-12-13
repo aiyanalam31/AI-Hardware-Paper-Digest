@@ -11,6 +11,7 @@ from digest.fetch import fetch_recent
 from digest.keyword_filter import filter_papers
 from digest.rank import rank_papers
 from digest.email_sender import send_digest
+from digest.discord_sender import send_discord_digest
 
 SEEN_FILE = Path("seen.json")
 SEEN_MAX = 500  # keep last N to bound size
@@ -70,6 +71,7 @@ def main():
             print(f"          {p['url']}\n")
     else:
         send_digest(ranked)
+        send_discord_digest(ranked)
 
     # Mark everything we considered as seen so we don't re-show
     for paper, _kw in candidates:
